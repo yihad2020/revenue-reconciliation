@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revenue Reconciliation</title>
+<link rel="stylesheet" href="/assets/style.css">
+<script src="/assets/app.js" defer></script>
+</head>
+<body>
+<header><div class="brand"><span class="mark" aria-hidden="true">▥</span><div><h1>Revenue Reconciliation</h1><p>Storefront / Finance</p></div></div><a href="https://github.com/yihad2020/revenue-reconciliation">Source code</a></header>
+<main>
+<section class="intro"><div><h2>Revenue overview</h2><p id="period">Load a dataset to compare daily revenue.</p></div><button id="sample" type="button">Load sample</button></section>
+<details class="panel uploads"><summary>Reconcile your own files</summary><form id="upload"><label>Storefront orders <input type="file" name="orders" accept=".csv,text/csv" required></label><label>Finance export <input type="file" name="finance" accept=".csv,text/csv" required></label><button type="submit">Run reconciliation</button></form><p>Files are processed by the Python server in memory. Use the supplied column formats. CAD is converted at 0.74 USD; this is a fixed working assumption, not a live rate.</p></details>
+<p id="message" role="status"></p>
+<section id="dashboard" hidden>
+<div class="metrics" id="metrics"></div>
+<div class="visuals"><section class="panel chart"><h3>Daily revenue</h3><div class="legend"><span>Finance</span><span>Reconciled</span></div><div id="chart"></div></section><section class="panel channels"><h3>Revenue by channel</h3><div id="channels"></div></section></div>
+<section class="panel results"><div class="panelhead"><div><h3>Daily comparison</h3><p id="count"></p></div><button id="download">Export filtered CSV</button></div>
+<div class="filters"><label>Channel<select id="channel"><option value="">All channels</option></select></label><label>Status<select id="status"><option value="">All results</option><option>Matched</option><option>Variance</option><option>Missing source</option></select></label><label>From<input id="from" type="date"></label><label>To<input id="to" type="date"></label><button id="reset">Reset filters</button></div>
+<div class="scroll"><table><thead><tr><th>Date</th><th>Channel</th><th>Finance</th><th>Reconciled</th><th>Difference</th><th>Status</th><th>Review</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="pagination"><button id="prev">Previous</button><span id="page"></span><button id="next">Next</button></div></section>
+<details class="panel assumptions"><summary>Revenue definition</summary><p>Unique order IDs; paid non-test orders; gross less refunds; USD and CAD only; channel normalization; UTC order date; aggregate before rounding. Difference = Finance minus reconciled. A group matches within one cent. Missing groups are not treated as zero.</p><p>Sample discrepancy explanations come from the original investigation. Uploaded files are not automatically assigned a cause.</p></details>
+</section></main>
+<dialog id="detail"><h3>Discrepancy</h3><div id="detail-body"></div><button id="close">Close</button></dialog>
+</body></html>

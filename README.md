@@ -1,95 +1,36 @@
 # Revenue Reconciliation
 
-Reconciliation of an order-level storefront export against Finance's daily revenue-by-channel export.
-
-## Results at a glance
-
-| Metric | Supplied dataset |
-| --- | ---: |
-| Storefront rows | 741 |
-| Unique order IDs | 736 |
-| Finance date/channel groups | 145 |
-| Exact matches under working rules | 128 |
-| Remaining discrepancies | 17 |
-
-The remaining differences are investigated in the [discrepancy note](DISCREPANCY_NOTE.md). These are assessment dataset results, not production metrics.
-
-**Review the evidence:** [Python implementation](reconcile.py) · [Reconciled output](output/reconciled_revenue.csv) · [Findings and assumptions](DISCREPANCY_NOTE.md)
-
-## Architecture
-
-```mermaid
-flowchart LR
-  A[Storefront orders CSV] --> C[Validate and normalize]
-  B[Finance export CSV] --> C
-  C --> D[Compare revenue definitions]
-  D --> E[Infer FX and aggregate]
-  E --> F[Compare daily totals]
-  F --> G[Reconciled CSV and diagnostics]
-```
-
-## Engineering highlights
-
-- Validates required fields and the expected grain of both sources.
-- Rejects conflicting duplicate order IDs rather than silently selecting a record.
-- Uses USD-only groups to compare alternative revenue definitions.
-- Infers a dataset-specific CAD conversion rate from clean groups.
-- Preserves unresolved discrepancies for business review.
-
-## Deliverables
-
-- `output/reconciled_revenue.csv` — reconciled daily revenue by channel
-- `DISCREPANCY_NOTE.md` — findings, discrepancy inventory, working assumptions, and client questions
-- `reconcile.py` — reproducible reconciliation and diagnostic script
-
-## Project structure
-
-```text
-revenue-reconciliation/
-├── data/
-│   ├── orders.csv
-│   └── finance_export.csv
-├── output/
-│   └── reconciled_revenue.csv
-├── .gitignore
-├── DISCREPANCY_NOTE.md
-├── README.md
-├── reconcile.py
-└── requirements.txt
-```
+Compare storefront orders against daily Finance revenue by channel. The Python/pandas reconciliation engine remains the source of the calculations; the browser dashboard displays the results and supports CSV uploads.
 
 ## Run
 
 ```bash
-git clone https://github.com/yihad2020/revenue-reconciliation.git
-cd revenue-reconciliation
 python -m venv .venv
-# macOS/Linux: source .venv/bin/activate
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python reconcile.py
+# Activate the virtual environment for your operating system.
+python -m pip install -r requirements-web.txt
+python app.py
 ```
 
-The script validates the source grain, profiles the extracts, tests competing revenue definitions on USD-only groups, infers the CAD-to-USD rate from clean groups, prints the remaining mismatches, and writes the final CSV.
+Open http://localhost:8000. The supplied dataset loads automatically. Filter the comparison by channel, date or status, inspect documented discrepancies, or export the filtered results. Upload both CSV files to reconcile another dataset using the same working rules.
 
-## Working revenue definition
+For the original command-line investigation, run `python reconcile.py`.
 
-The reconciliation uses:
+## Sample results
 
-- one row per unique `order_id`
-- paid orders only
-- test orders excluded
-- revenue net of refunds (`gross - refund`)
-- CAD converted at `1 CAD = 0.74 USD`
-- storefront channels normalized to Finance's channel taxonomy
-- revenue grouped by the UTC storefront order date
+741 storefront rows, 736 unique orders, 145 date/channel groups, 128 matches and 17 discrepancies. See [DISCREPANCY_NOTE.md](DISCREPANCY_NOTE.md) for the underlying evidence and unresolved business questions.
 
-Unresolved cancellation timing and the February 4 Finance cutoff are documented in `DISCREPANCY_NOTE.md` rather than silently adjusted.
+## Revenue definition
 
-## Scope
+Unique paid non-test orders; gross less refunds; CAD converted at 0.74 USD; normalized channels; UTC order date; aggregate before rounding. Missing groups remain missing. The exchange rate and source schema are fixed working assumptions, not general accounting rules.
 
-Python and pandas are used for reproducible batch analysis. The inferred exchange rate applies to the supplied dataset, not live currency conversion. Cancellation and refund timing require additional business metadata. This project is an analytical exercise, not a production accounting system.
+## Implementation
 
-## Author
+- `reconcile.py` — original analysis and reconciliation
+- `app.py` — Flask API and upload validation
+- `web/` — HTML, CSS and JavaScript dashboard
 
-[Yihad Salek](https://github.com/yihad2020) · [Portfolio](https://yihadsalek.vercel.app/)
+Uploads are processed in memory on the server, not stored by the application. Sample explanations are not applied to uploaded data. The dashboard is intended for local use; public deployment would require appropriate authentication and operational controls.
+
+```bash
+python -m unittest discover -s tests
+```
